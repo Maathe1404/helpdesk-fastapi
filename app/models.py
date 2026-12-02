@@ -2,8 +2,8 @@ from app.database import Base
 from sqlalchemy import Column, Integer, String, Boolean, Enum, DateTime
 from datetime import datetime
 
-class Usuario(Base):
-    __tablename__ = "usuarios"
+class User(Base):
+    __tablename__ = "users"
     id = Column("id", Integer, primary_key=True)
     name = Column("name", String, nullable=False)
     email = Column("email", String, unique=True, nullable=False)
