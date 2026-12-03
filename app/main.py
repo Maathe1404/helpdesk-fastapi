@@ -3,12 +3,16 @@ from contextlib import asynccontextmanager
 from app.database import Base, engine
 from app import models
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     yield
 
 app = FastAPI(title="Help Desk API", lifespan=lifespan)
+
+from app.routers.users import users_router
+app.include_router(users_router)
 
 @app.get('/')
 async def homepage():
