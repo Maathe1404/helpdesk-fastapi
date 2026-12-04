@@ -21,3 +21,9 @@ class UserUpdate(BaseModel):
     name: str | None = None
     email: EmailStr | None = None
     is_active: bool | None = None
+
+class LoginSchema(BaseModel):
+    email: str
+    senha: str
+
+    model_config = {"from_attributes": True}
