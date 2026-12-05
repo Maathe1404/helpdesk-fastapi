@@ -37,3 +37,12 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
         raise HTTPException(status_code=401, detail="Usuário não encontrado")
 
     return user
+
+def require_role(role: str):
+    def role_checker(current_user: User = Depends(get_current_user)):
+        if current_user.role != role:
+            raise HTTPException(status_code=403, detail="Você não tem permissão para acessar este recurso")
+
+        return current_user
+
+    return role_checker

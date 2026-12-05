@@ -5,6 +5,7 @@ from app.database import get_db
 from app.schemas import UserCreate, UserOut
 from app.auth import hash_password
 from app.auth import get_current_user
+from app.auth import require_role
 
 users_router = APIRouter(prefix='/users', tags=['users'])
 
@@ -35,6 +36,19 @@ async def get_user(id: int, session: Session = Depends(get_db)):
     else:
         return user
 
+@users_router.get("/", response_model=list[UserOut])
+def get_users(session: Session = Depends(get_db), current_user: User = Depends(require_role("admin"))):
+    users = session.query(User).all()
+    return users
 
+@users_router.delete("/{id}")
+def delete_user(id: int, session: Session = Depends(get_db), current_user: User = Depends(require_role("admin"))):
+    user = session.query(User).filter(User.id == id).first()
 
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado!")
 
+    session.delete(user)
+    session.commit()
+
+    return {"mensagem": "Usuário excluído com sucesso"}
