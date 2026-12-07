@@ -26,3 +26,35 @@ class LoginSchema(BaseModel):
     senha: str
 
     model_config = {"from_attributes": True}
+
+class TicketCreate(BaseModel):
+    title: str
+    description: str
+    priority: str
+
+class TicketOut(BaseModel):
+    id: int
+    title: str
+    description: str
+    priority: str
+    status: str
+    owner_id: int
+    assigned_to_id: int | None
+    created_at: datetime
+    updated_at: datetime
+
+class TicketUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    status: str | None = None
+    assigned_to_id: int | None = None
+
+class CommentCreate(BaseModel):
+    text: str
+
+class CommentOut(BaseModel):
+    id: int
+    ticket_id: int
+    author_id: int
+    text: str
+    created_at: datetime
