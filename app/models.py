@@ -1,5 +1,6 @@
 from app.database import Base
-from sqlalchemy import Column, Integer, String, Boolean, Enum, DateTime, ForeignKey, relationship
+from sqlalchemy import Column, Integer, String, Boolean, Enum, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
 from datetime import datetime
 
 class User(Base):

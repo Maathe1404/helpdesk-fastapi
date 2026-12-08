@@ -27,7 +27,7 @@ def login_authentication(email, senha, session):
         return user
 
 @auth_router.post('/login')
-async def login(login_schema: LoginSchema, session: Session = Depends(get_db)):
+def login(login_schema: LoginSchema, session: Session = Depends(get_db)):
     user = login_authentication(login_schema.email, login_schema.senha, session)
     if not user:
         raise HTTPException (status_code=401, detail='Usuário não encontrado ou credenciais inválidas!')

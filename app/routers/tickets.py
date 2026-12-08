@@ -1,0 +1,47 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models import Ticket, User
+from app.schemas import TicketCreate, TicketOut
+from app.auth import get_current_user
+
+tickets_router = APIRouter(prefix='/tickets', tags=['tickets'])
+
+@tickets_router.post('/', response_model=TicketOut, status_code=201)
+def create_ticket(ticket_data: TicketCreate, session: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    ticket = Ticket(
+        title=ticket_data.title,
+        description=ticket_data.description,
+        priority=ticket_data.priority,
+        owner_id=current_user.id
+    )
+
+    session.add(ticket)
+    session.commit()
+    session.refresh(ticket)
+
+    return ticket
+
+@tickets_router.get('/', response_model=list[TicketOut])
+def get_tickets(
+    status: str | None = None,
+    priority: str | None = None,
+    skip: int = 0,
+    limit: int = 10,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    tickets = session.query(Ticket)
+
+    if current_user.role == 'cliente':
+        tickets = tickets.filter(Ticket.owner_id == current_user.id)
+
+    if status:
+        tickets = tickets.filter(Ticket.status == status)
+
+    if priority:
+        tickets = tickets.filter(Ticket.priority == priority)
+
+    tickets = tickets.offset(skip).limit(limit).all()
+
+    return tickets
