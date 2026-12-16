@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Ticket, User
 from app.schemas import TicketCreate, TicketOut, TicketUpdate
-from app.auth import get_current_user
+from app.auth import get_current_user, require_role
 
 tickets_router = APIRouter(prefix='/tickets', tags=['tickets'])
 
@@ -90,3 +90,16 @@ def patch_tickets_id(
     session.refresh(ticket)
 
     return ticket
+
+@tickets_router.delete('/{id}', status_code=204)
+def delete_ticket(
+    id: int,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(require_role('admin'))
+):
+    ticket = session.query(Ticket).filter(Ticket.id == id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail='Ticket não encontrado!')
+    session.delete(ticket)
+    session.commit()
+    return
