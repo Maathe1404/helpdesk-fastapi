@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Ticket, User
-from app.schemas import TicketCreate, TicketOut
+from app.schemas import TicketCreate, TicketOut, TicketUpdate
 from app.auth import get_current_user
 
 tickets_router = APIRouter(prefix='/tickets', tags=['tickets'])
@@ -57,4 +57,36 @@ def get_tickets_id(
         raise HTTPException(status_code=404, detail='Ticket não encontrado!')
     if current_user.role == 'cliente' and ticket.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail='Você não tem permissão para acessar este ticket!')
+    return ticket
+
+@tickets_router.patch('/{id}', response_model=TicketOut)
+def patch_tickets_id(
+    id: int,
+    ticket_data: TicketUpdate,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    ticket = session.query(Ticket).filter(Ticket.id == id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail='Ticket não encontrado!')
+    if current_user.role == 'cliente':
+        if ticket.owner_id != current_user.id:
+            raise HTTPException(status_code=403, detail='Você não tem permissão para alterar este ticket!')
+
+        if ticket.status != 'aberto':
+            raise HTTPException(status_code=403, detail='Só é possível editar tickets abertos!')
+
+    update_data = ticket_data.model_dump(exclude_unset=True)
+    if current_user.role == 'cliente':
+        allowed_fields = ['title', 'description']
+    else:
+        allowed_fields = ['status', 'assigned_to_id']
+    for field in update_data:
+        if field not in allowed_fields:
+            raise HTTPException(status_code=403, detail='Você não tem permissão para alterar este campo!')
+    for field, value in update_data.items():
+        setattr(ticket, field, value)
+    session.commit()
+    session.refresh(ticket)
+
     return ticket
