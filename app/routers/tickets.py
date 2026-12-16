@@ -126,3 +126,18 @@ def comments_tickets(
     session.commit()
     session.refresh(new_comment)
     return new_comment
+
+@tickets_router.get('/{id}/comments', response_model=list[CommentOut])
+def get_ticket_comments(
+    id: int,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    ticket = session.query(Ticket).filter(Ticket.id == id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail='Ticket não encontrado!')
+    if current_user.role == 'cliente':
+        if current_user.id != ticket.owner_id:
+            raise HTTPException(status_code=403, detail='Você não tem permissão para acessar essa opção!')
+    comments = session.query(Comment).filter(Comment.ticket_id == ticket.id).all()
+    return comments
