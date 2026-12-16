@@ -45,3 +45,16 @@ def get_tickets(
     tickets = tickets.offset(skip).limit(limit).all()
 
     return tickets
+
+@tickets_router.get('/{id}', response_model=TicketOut)
+def get_tickets_id(
+    id: int,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    ticket = session.query(Ticket).filter(Ticket.id == id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail='Ticket não encontrado!')
+    if current_user.role == 'cliente' and ticket.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail='Você não tem permissão para acessar este ticket!')
+    return ticket
