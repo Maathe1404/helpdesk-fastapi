@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import Ticket, User
-from app.schemas import TicketCreate, TicketOut, TicketUpdate
+from app.models import Ticket, User, Comment
+from app.schemas import TicketCreate, TicketOut, TicketUpdate, CommentCreate, CommentOut
 from app.auth import get_current_user, require_role
 
 tickets_router = APIRouter(prefix='/tickets', tags=['tickets'])
@@ -103,3 +103,26 @@ def delete_ticket(
     session.delete(ticket)
     session.commit()
     return
+
+@tickets_router.post('/{id}/comments', response_model=CommentOut, status_code=201 )
+def comments_tickets(
+    id: int,
+    comment: CommentCreate,
+    session: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    ticket = session.query(Ticket).filter(Ticket.id == id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail='Ticket não encontrado!')
+    if current_user.role == 'cliente':
+        if current_user.id != ticket.owner_id:
+            raise HTTPException(status_code=403, detail='Você não tem permissão para alterar este campo!')
+    new_comment = Comment(
+        ticket_id=ticket.id,
+        author_id=current_user.id,
+        text=comment.text
+)
+    session.add(new_comment)
+    session.commit()
+    session.refresh(new_comment)
+    return new_comment
