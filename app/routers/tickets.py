@@ -7,6 +7,10 @@ from app.auth import get_current_user, require_role
 
 tickets_router = APIRouter(prefix='/tickets', tags=['tickets'])
 
+def check_ticket_permission(ticket, current_user):
+    if current_user.role == 'cliente' and ticket.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail='Você não tem permissão para acessar este ticket!')
+    
 @tickets_router.post('/', response_model=TicketOut, status_code=201)
 def create_ticket(ticket_data: TicketCreate, session: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     ticket = Ticket(
@@ -55,8 +59,7 @@ def get_tickets_id(
     ticket = session.query(Ticket).filter(Ticket.id == id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail='Ticket não encontrado!')
-    if current_user.role == 'cliente' and ticket.owner_id != current_user.id:
-        raise HTTPException(status_code=403, detail='Você não tem permissão para acessar este ticket!')
+    check_ticket_permission(ticket, current_user)
     return ticket
 
 @tickets_router.patch('/{id}', response_model=TicketOut)
@@ -69,10 +72,8 @@ def patch_tickets_id(
     ticket = session.query(Ticket).filter(Ticket.id == id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail='Ticket não encontrado!')
+    check_ticket_permission(ticket, current_user)
     if current_user.role == 'cliente':
-        if ticket.owner_id != current_user.id:
-            raise HTTPException(status_code=403, detail='Você não tem permissão para alterar este ticket!')
-
         if ticket.status != 'aberto':
             raise HTTPException(status_code=403, detail='Só é possível editar tickets abertos!')
 
@@ -114,14 +115,12 @@ def comments_tickets(
     ticket = session.query(Ticket).filter(Ticket.id == id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail='Ticket não encontrado!')
-    if current_user.role == 'cliente':
-        if current_user.id != ticket.owner_id:
-            raise HTTPException(status_code=403, detail='Você não tem permissão para alterar este campo!')
+    check_ticket_permission(ticket, current_user)
     new_comment = Comment(
         ticket_id=ticket.id,
         author_id=current_user.id,
         text=comment.text
-)
+    )
     session.add(new_comment)
     session.commit()
     session.refresh(new_comment)
@@ -136,8 +135,6 @@ def get_ticket_comments(
     ticket = session.query(Ticket).filter(Ticket.id == id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail='Ticket não encontrado!')
-    if current_user.role == 'cliente':
-        if current_user.id != ticket.owner_id:
-            raise HTTPException(status_code=403, detail='Você não tem permissão para acessar essa opção!')
+    check_ticket_permission(ticket, current_user)
     comments = session.query(Comment).filter(Comment.ticket_id == ticket.id).all()
     return comments
